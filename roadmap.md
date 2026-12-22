@@ -84,5 +84,7 @@
 ## Rebuild spec v2 (one step at a time, only when the owner names it)
 - [x] Step 0: remove ads, Algolia, Turnstile, job queue, cron endpoints, presence, watch history, HLS and their packages; tests, build and zero-request audit pass.
 - [ ] Step 0 leftovers that need the owner's go-ahead: KV/Redis use inside owner tools, the cookie banner's advertising choice, the ExoClick ownership token, legacy /studio, /login, /posts, /settings, /you routes and the TikTok/Pixabay/YouTube importers.
-- [ ] Steps 1-14 — each waits for the owner to name it.
+- [x] Step 14: docs/COST.md, docs/CLOUDFLARE_SETUP.md with the recorded cache check, k6 script loadtest/media-cache.js; real runs on the media address passed (50 users, 99.98% cache hits).
+- [ ] Owner action in Cloudflare (found in Step 14): limit the media bucket's CORS to https://loopgramchannel.com; it currently allows every origin.
+- [ ] Steps 1-13 — each waits for the owner to name it.
 - [ ] Owner action in Cloudflare: limit the "/post/ → /404.html" rewrite rule to the main site address only. It currently also rewrites media.loopgramchannel.com/post/<id>.json, so single-video pages say "This video isn't available".

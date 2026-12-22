@@ -61,3 +61,4 @@ use the editor.
 - Unknown addresses use `src/routes/$.tsx` inside the root layout; owner pages render `<PageNotFound>` when `STATIC_SITE` (env.ts). Why: the page frame holds only the root layout; owner keeps Studio off the visitor site.
 - Removed for good (rebuild spec Part 1B): ads, Algolia, Turnstile, job queue and cron endpoints, presence, watch history, view/like counters, HLS. Never re-add them or any `/api/*` visitor endpoint. Why: owner's rebuild spec allows only static visitor files plus owner tools.
 - `src/test/removed-features.test.ts` fails when a removed module or package is referenced again. Why: keeps Step 0 deletions from creeping back.
+- `loadtest/` k6 scripts request only the media address; their URL and cache-hit logic lives in `loadtest/urls.ts` (no k6 imports) and is tested in `src/test/loadtest.test.ts`. Why: a load test must never hit the site, Worker or database.
