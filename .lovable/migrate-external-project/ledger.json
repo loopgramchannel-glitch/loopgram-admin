@@ -1,0 +1,86 @@
+[
+ {
+  "capability": "code",
+  "source": "github loopgramchannel-glitch/loopgram-connect (Lovable TanStack Start project)",
+  "outcome": "copy as-is",
+  "status": "verified",
+  "next_action": "none"
+ },
+ {
+  "capability": "schema",
+  "source": "Cloudflare D1 (db/schema.sql)",
+  "outcome": "preserve existing D1 database at owner's request (owner supplied D1 keys)",
+  "status": "verified",
+  "next_action": "read-only checks passed 2026-12-22 (D1 query, zone read, R2 list, YouTube key)"
+ },
+ {
+  "capability": "records",
+  "source": "Cloudflare D1 + static feed files on media CDN",
+  "outcome": "stay in the owner's D1 database, no export needed",
+  "status": "verified",
+  "next_action": "none"
+ },
+ {
+  "capability": "auth identities",
+  "source": "Firebase email/password",
+  "outcome": "preserve Firebase at owner's request (owner supplied Firebase keys)",
+  "status": "preserved",
+  "next_action": "service account and owner account verified by lookup; owner signs in at /login to verify the full flow"
+ },
+ {
+  "capability": "authorization",
+  "source": "requireOwner() + OWNER_UID",
+  "outcome": "preserve",
+  "status": "preserved",
+  "next_action": "verify with owner sign-in"
+ },
+ {
+  "capability": "uploaded file bytes",
+  "source": "Cloudflare R2",
+  "outcome": "preserve bucket",
+  "status": "verified",
+  "next_action": "read-only checks passed 2026-12-22 (D1 query, zone read, R2 list, YouTube key)"
+ },
+ {
+  "capability": "external providers",
+  "source": "YouTube Data API, Cloudflare account (cache purge, Pages deploy hook)",
+  "outcome": "preserve",
+  "status": "verified",
+  "next_action": "read-only checks passed 2026-12-22 (D1 query, zone read, R2 list, YouTube key)"
+ },
+ {
+  "capability": "removed providers",
+  "source": "Algolia, Turnstile, SEARCH_SYNC_SECRET, Cloudflare KV",
+  "outcome": "not stored: code no longer uses them (AGENTS.md: removed for good)",
+  "status": "accepted",
+  "next_action": "none"
+ },
+ {
+  "capability": "public endpoints",
+  "source": "src/routes",
+  "outcome": "preserve",
+  "status": "verified",
+  "next_action": "home and /login open in preview; 282 tests pass"
+ },
+ {
+  "capability": "secrets",
+  "source": "owner chat message",
+  "outcome": "20 project secrets stored under the names the code reads",
+  "status": "verified",
+  "next_action": "owner should replace the keys pasted in chat with new ones; CF_PAGES_DEPLOY_HOOK_URL and COBALT_API_URL not supplied (optional)"
+ },
+ {
+  "capability": "cutover",
+  "source": "Cloudflare Pages static visitor site (bun run build:pages)",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "owner decision on publishing"
+ },
+ {
+  "capability": "verification",
+  "source": "-",
+  "outcome": "build OK, 233 tests pass, home feed and sign-in page load in browser",
+  "status": "pending",
+  "next_action": "owner signs in at /login and opens Studio Health"
+ }
+]

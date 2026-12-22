@@ -1,0 +1,33 @@
+# LoopgramChannel owner Worker: the only server code, used by the owner alone.
+# Exactly three bindings: DB (D1), MEDIA (R2), RATE_LIMIT. No KV, no Redis, no queues,
+# no Durable Objects, no cron triggers. Never attach a route for the main site or the media address.
+name = "loopgram-admin"
+main = "index.ts"
+compatibility_date = "2025-09-01"
+workers_dev = false
+
+routes = [{ pattern = "admin-api.loopgramchannel.com", custom_domain = true }]
+
+[vars]
+MEDIA_BASE = "https://media.loopgramchannel.com"
+# The address(es) the admin page is opened from, comma separated.
+ADMIN_ORIGIN = "https://loopgramchannel.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "loopgramchannel"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "loopgramchannel-media"
+
+# At most 60 owner requests a minute from one address.
+[[ratelimits]]
+name = "RATE_LIMIT"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+# Secrets are set with `wrangler secret put <NAME>` (names only, never values in this file):
+# OWNER_UID, FIREBASE_PROJECT_ID, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
+# Optional, for clearing removed files from the cache: CF_ZONE_ID, CF_API_TOKEN (Cache Purge only)
