@@ -86,5 +86,6 @@
 - [ ] Step 0 leftovers that need the owner's go-ahead: KV/Redis use inside owner tools, the cookie banner's advertising choice, the ExoClick ownership token, legacy /studio, /login, /posts, /settings, /you routes and the TikTok/Pixabay/YouTube importers.
 - [x] Step 14: docs/COST.md, docs/CLOUDFLARE_SETUP.md with the recorded cache check, k6 script loadtest/media-cache.js; real runs on the media address passed (50 users, 99.98% cache hits).
 - [ ] Owner action in Cloudflare (found in Step 14): limit the media bucket's CORS to https://loopgramchannel.com; it currently allows every origin.
-- [ ] Steps 1-13 — each waits for the owner to name it.
+- [x] Step 1: docs/ARCHITECTURE.md rewritten with Parts 0-9 and checked against the code by src/test/architecture-doc.test.ts.
+- [ ] Steps 2-13 — each waits for the owner to name it.
 - [ ] Owner action in Cloudflare: limit the "/post/ → /404.html" rewrite rule to the main site address only. It currently also rewrites media.loopgramchannel.com/post/<id>.json, so single-video pages say "This video isn't available".
