@@ -43,36 +43,18 @@ async function readDurable(): Promise<PostT[] | null> {
   }
 }
 
-// Single-flight: when the cache is cold, concurrent requests in this instance share one D1 read.
-let inflight: Promise<PostT[]> | null = null;
-// L1: per-isolate copy so a traffic spike reads RAM instead of calling the database on every request.
-// Fresh for 60s; after that the stale copy is served instantly while ONE background refresh runs,
-// so a traffic spike never waits on (or stampedes) the database. Hard limit 10 min.
+// Per-instance copy, fresh for 60s, so quick repeat reads skip the database. Every database read
+// is awaited inside the request that started it: Cloudflare drops work left running after a
+// request ends, and a promise shared between requests can never settle.
 const L1_MS = 60_000;
-const L1_STALE_MS = 600_000;
-let l1: { v: PostT[]; exp: number; at: number } | null = null;
-let refreshing: Promise<void> | null = null;
+let l1: { v: PostT[]; exp: number } | null = null;
 export async function readPosts(): Promise<PostT[]> {
-  const now = Date.now();
-  if (l1 && l1.exp > now) return l1.v;
-  if (l1 && now - l1.at < L1_STALE_MS) {
-    refreshing ??= readPostsUncached()
-      .then((v) => {
-        if (v.length) l1 = { v, exp: Date.now() + L1_MS, at: Date.now() };
-      })
-      .catch(() => {})
-      .finally(() => {
-        refreshing = null;
-      });
-    return l1.v;
-  }
-  const v = await readPostsUncached();
-  if (v.length) l1 = { v, exp: Date.now() + L1_MS, at: Date.now() };
+  if (l1 && l1.exp > Date.now()) return l1.v;
+  const v = await readDurable();
+  // Database unreachable: show the last list this instance read instead of an empty page.
+  if (v === null) return l1?.v ?? [];
+  l1 = v.length ? { v, exp: Date.now() + L1_MS } : null;
   return v;
-}
-async function readPostsUncached(): Promise<PostT[]> {
-  inflight ??= readDurable().then(v => v ?? []).finally(() => { inflight = null; });
-  return inflight;
 }
 // Compatibility entry point: invalidates local caches only, nothing else is rewritten.
 export async function writeCache(_list: PostT[] = []) {
