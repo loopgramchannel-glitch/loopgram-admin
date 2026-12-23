@@ -108,6 +108,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           "LoopgramChannel, Loopgram Channel, shorts, viral videos, funny clips, trending videos, gaming videos, music videos, entertainment",
       },
       { property: "og:site_name", content: "LoopgramChannel" },
+      // ExoClick site ownership check (public value).
+      { name: "6a97888e-site-verification", content: "14435872c5d5187b479facb8d9006f50" },
       { name: "theme-color", content: "#0e0d14" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
