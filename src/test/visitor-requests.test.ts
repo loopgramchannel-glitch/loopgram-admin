@@ -86,7 +86,9 @@ describe("visitor pages stay off the server", () => {
     const callers = graph.files
       .filter((file) => /\bfetch\(|sendBeacon|XMLHttpRequest/.test(readFileSync(file, "utf8")))
       .map((file) => file.slice(SRC.length + 1));
-    expect(callers).toEqual(["lib/api.ts"]);
+    // lib/video-ad.ts asks the ad network (ExoClick) for a video ad; it never calls the site.
+    expect(callers.sort()).toEqual(["lib/api.ts", "lib/video-ad.ts"]);
+    expect(readFileSync(resolve(SRC, "lib/video-ad.ts"), "utf8")).not.toMatch(/MEDIA_BASE|\/api\/|_serverFn/);
     expect(readFileSync(resolve(SRC, "lib/api.ts"), "utf8")).toContain("fetch(`${MEDIA_BASE}/");
   });
 

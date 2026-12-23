@@ -20,6 +20,7 @@ import {
   type SiteSettingsT,
 } from "@/lib/studio.functions";
 import type { Role } from "@/lib/auth";
+import { markOwner } from "@/lib/ad-config";
 
 type AuthState = {
   ready: boolean;
@@ -93,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         unsub = onIdTokenChanged(auth, async (u) => {
           current.current = u;
           if (!u) {
+            markOwner(false);
             if (alive) {
               setUser(null);
               setRole(null);
@@ -101,6 +103,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return;
           }
           const r = await verifiedRole(u).catch(() => null);
+          // Only the server-confirmed owner account switches ads off in this browser.
+          if (r) markOwner(r === "owner");
           if (!alive) return;
           setUser({ uid: u.uid, email: u.email });
           setRole(r ?? "user");

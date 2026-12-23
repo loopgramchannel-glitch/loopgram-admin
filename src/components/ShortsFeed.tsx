@@ -13,10 +13,12 @@ import { loadRank, nextBatch, refill, saveRank } from "@/lib/ranker";
 import { asPostList } from "@/lib/safe-data";
 import { shareLink } from "@/lib/share";
 import type { PostT } from "@/lib/posts";
+import { useAds } from "@/hooks/useAds";
 
 /** `start` is the video of a direct link (/shorts/<id>): it plays first, the ranking follows. */
 export function ShortsFeed({ start }: { start?: PostT }) {
   const data = asPostList(useSuspenseQuery(postsQuery).data);
+  const ads = useAds("shorts");
   const ratios = useRatios(data.map((p) => p.videoUrl));
   // Older Shorts pulled from the archive once the current ones are used up.
   const archive = useRef<{ next: number; posts: PostT[] } | null>(null);
@@ -99,6 +101,7 @@ export function ShortsFeed({ start }: { start?: PostT }) {
     <ShortsPlayer
       shorts={queue}
       startId={opener.id}
+      ads={ads}
       onNearEnd={() => {
         void more();
       }}

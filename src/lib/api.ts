@@ -124,6 +124,12 @@ function asManifest(data: unknown): Manifest | null {
   };
 }
 
+/** The owner's ad switches (site/ads.json). Missing or unreadable = null = no ads. */
+export async function fetchAdFile(): Promise<unknown> {
+  const r = await getJson("site/ads.json");
+  return r.ok ? r.data : null;
+}
+
 let manifestAt = 0;
 /** feed/latest.json: which version of the feed files is current. `bust` skips every cache. */
 export async function fetchManifest(bust = false): Promise<Manifest | null> {

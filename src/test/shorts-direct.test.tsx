@@ -17,6 +17,7 @@ vi.mock("@/components/Shorts", () => ({
   },
 }));
 vi.mock("@/lib/share", () => ({ shareLink: vi.fn() }));
+vi.mock("@/hooks/useAds", () => ({ useAds: () => null }));
 import { Route } from "@/routes/shorts";
 
 afterEach(() => {

@@ -6,6 +6,9 @@ import { PostThumb } from "@/components/PostView";
 import { ShortTile } from "@/components/Shorts";
 import { useReveal } from "@/lib/infinite";
 import { niceTitle } from "@/lib/discover";
+import { Fragment } from "react";
+import { SponsoredCard } from "@/components/Sponsored";
+import type { PlaceAds } from "@/lib/ad-config";
 
 export function SectionHead({ title, sub, to }: { title: string; sub?: string; to?: "/shorts" }) {
   return (
@@ -142,15 +145,18 @@ export function TopicTiles({ topics }: { topics: Topic[] }) {
 }
 
 /** Dense photo wall (3 across on phones), newest first; loads more as you scroll. */
-export function PhotoWall({ posts }: { posts: PostT[] }) {
+export function PhotoWall({ posts, ads }: { posts: PostT[]; ads?: PlaceAds | null }) {
   const { shown, more, ref } = useReveal(posts.length, posts[0]?.id, 18);
   if (!posts.length) return null;
   return (
     <>
-      <div className="grid grid-cols-3 gap-0.5 sm:gap-1.5 sm:px-4 md:grid-cols-4 lg:grid-cols-6">
-        {posts.slice(0, shown).map((p) => (
+      <div className="relative grid grid-cols-3 gap-0.5 sm:gap-1.5 sm:px-4 md:grid-cols-4 lg:grid-cols-6">
+        {posts.slice(0, shown).map((p, i) => (
+          <Fragment key={p.id}>
+          {ads?.native && i > 0 && i % ads.every === 0 && (
+            <SponsoredCard zone={ads.native} className="col-span-full px-3 py-3 sm:px-0" />
+          )}
           <Link
-            key={p.id}
             to="/post/$id"
             params={{ id: p.id }}
             aria-label={niceTitle(p, "Video")}
@@ -162,6 +168,7 @@ export function PhotoWall({ posts }: { posts: PostT[] }) {
             />
             <Play className="absolute right-1.5 top-1.5 h-3.5 w-3.5 fill-scrim-foreground text-scrim-foreground drop-shadow" />
           </Link>
+          </Fragment>
         ))}
       </div>
       {more && (

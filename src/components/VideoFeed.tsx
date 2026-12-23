@@ -10,15 +10,38 @@ import type { PostT } from "@/lib/posts";
 import { useReveal } from "@/lib/infinite";
 import { SectionHead, ShortsReel } from "@/components/Discover";
 import { asPostList, feedPosts } from "@/lib/safe-data";
+import { Fragment } from "react";
+import { SponsoredCard, SponsoredVideo } from "@/components/Sponsored";
+import { useAds } from "@/hooks/useAds";
+import { feedAdAt, feedAdAtEnd, type PlaceAds } from "@/lib/ad-config";
 
-export function VideoGrid({ list }: { list: PostT[] }) {
+/** `ads` + `offset` (videos already shown above this grid) place the Home ads; without `ads` there are none. */
+export function VideoGrid({
+  list,
+  ads,
+  offset = 0,
+}: {
+  list: PostT[];
+  ads?: PlaceAds | null;
+  offset?: number;
+}) {
+  const adBefore = (i: number) => {
+    const kind = ads ? feedAdAt(offset + i, ads.every) : null;
+    if (kind === "video" && ads?.video) return <SponsoredVideo zone={ads.video} />;
+    if (kind === "native" && ads?.native) return <SponsoredCard zone={ads.native} className="px-3 sm:px-0" />;
+    return null;
+  };
   const { shown, more, ref } = useReveal(list.length, list[0]?.id);
   return (
     <>
-      <div className="grid grid-cols-1 gap-y-8 pb-6 sm:grid-cols-2 sm:gap-x-4 sm:px-4 lg:grid-cols-3 xl:grid-cols-4">
-        {list.slice(0, shown).map((p) => (
-          <PostTile key={p.id} post={p} />
+      <div className="relative grid grid-cols-1 gap-y-8 pb-6 sm:grid-cols-2 sm:gap-x-4 sm:px-4 lg:grid-cols-3 xl:grid-cols-4">
+        {list.slice(0, shown).map((p, i) => (
+          <Fragment key={p.id}>
+            {adBefore(i)}
+            <PostTile post={p} />
+          </Fragment>
         ))}
+        {ads?.video && offset === 0 && feedAdAtEnd(list.length) && <SponsoredVideo zone={ads.video} />}
       </div>
       {more && (
         <div
@@ -70,6 +93,7 @@ export function VideoFeed({
   footer?: ReactNode;
 }) {
   const feed = useSuspenseInfiniteQuery(feedQuery(tab));
+  const ads = useAds("home");
   // The Featured row never holds the page back: it appears once its small file has arrived.
   const featured = useQuery({ ...featuredQuery, enabled: tab === "foryou" && !c });
   const featuredRow = asPostList(featured.data).filter((p) => !postIsShort(p, {}));
@@ -157,7 +181,7 @@ export function VideoFeed({
         )
       ) : c === "Videos" ? (
         videos.length ? (
-          <VideoGrid list={videos} />
+          <VideoGrid list={videos} ads={ads} />
         ) : (
           empty("No videos yet.")
         )
@@ -168,9 +192,9 @@ export function VideoFeed({
           {restVideos.length > 0 && (
             <SectionHead title={tab === "foryou" ? "Videos for you" : "Latest videos"} />
           )}
-          <VideoGrid list={restVideos.slice(0, 8)} />
+          <VideoGrid list={restVideos.slice(0, 8)} ads={ads} />
           {restShorts.length > 12 && <ShortsGrid posts={restShorts.slice(12)} title="More" />}
-          <VideoGrid list={restVideos.slice(8)} />
+          <VideoGrid list={restVideos.slice(8)} ads={ads} offset={8} />
         </>
       )}
       {hasNextPage && (

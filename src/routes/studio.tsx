@@ -36,6 +36,7 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { OWNER_PARAM } from "@/lib/ad-config";
 import {
   studioAudit,
   studioHealth,
@@ -905,6 +906,100 @@ function SettingsPanel() {
           <div className="mt-3 rounded-lg bg-primary px-3 py-2 text-center text-sm text-primary-foreground">
             {form.banner}
           </div>
+        )}
+      </Card>
+      <Card title="Ads (ExoClick)">
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input
+            type="checkbox"
+            checked={form.ads.on}
+            onChange={(e) => setForm({ ...form, ads: { ...form.ads, on: e.target.checked } })}
+          />{" "}
+          Show ads on the site (main switch)
+        </label>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Off = no ads and no empty spaces anywhere. Studio, Admin and Sign-in never show ads, and
+          you never see ads while signed in as the owner.
+        </p>
+        <div className="mt-3 space-y-2">
+          {(
+            [
+              ["home", "Home"],
+              ["shorts", "Shorts"],
+              ["explore", "Explore"],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={form.ads[key]}
+                disabled={!form.ads.on}
+                onChange={(e) => setForm({ ...form, ads: { ...form.ads, [key]: e.target.checked } })}
+              />{" "}
+              Ads on {label}
+            </label>
+          ))}
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {(
+            [
+              ["shortsVideo", "Shorts Video zone"],
+              ["homeVideo", "Home Video zone"],
+              ["exploreVideo", "Explore Video zone"],
+              ["homeNative", "Home Native zone"],
+              ["exploreNative", "Explore Native zone"],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="text-xs font-medium">
+              {label}
+              <input
+                inputMode="numeric"
+                maxLength={12}
+                value={form.ads[key]}
+                onChange={(e) =>
+                  setForm({ ...form, ads: { ...form.ads, [key]: e.target.value.replace(/\D/g, "") } })
+                }
+                className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-sm"
+              />
+            </label>
+          ))}
+          {(
+            [
+              ["shortsEvery", "One ad every … Shorts", 3, 50],
+              ["feedEvery", "One sponsored card every … videos", 4, 60],
+            ] as const
+          ).map(([key, label, min, max]) => (
+            <label key={key} className="text-xs font-medium">
+              {label}
+              <input
+                type="number"
+                min={min}
+                max={max}
+                value={form.ads[key]}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    ads: { ...form.ads, [key]: Math.round(Number(e.target.value)) || min },
+                  })
+                }
+                className="mt-1 h-10 w-full rounded-lg border bg-background px-3 text-sm"
+              />
+            </label>
+          ))}
+        </div>
+        {q.data?.adKey && (
+          <p className="mt-4 text-xs text-muted-foreground">
+            To browse loopgramchannel.com without ads on this phone or computer, open{" "}
+            <a
+              className="font-semibold text-primary underline"
+              target="_blank"
+              rel="noreferrer"
+              href={`https://loopgramchannel.com/?${OWNER_PARAM}=${q.data.adKey}`}
+            >
+              your private no-ads link
+            </a>{" "}
+            once. Keep this link to yourself.
+          </p>
         )}
       </Card>
       <Card title="Maintenance mode">

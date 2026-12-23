@@ -2,6 +2,7 @@
 // Server-only modules are imported inside handlers so nothing secret reaches the browser bundle.
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { AdSettings, ADS_OFF } from "./ad-config";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { EDGE_DATA_CACHE } from "./edge-cache";
 import { MEDIA_LIMIT_DEFAULT, clampMediaLimit } from "./media-page";
@@ -43,6 +44,8 @@ type IdtUser = {
 const tok = z.object({ token: z.string().min(20).max(4096) });
 
 export const SiteSettings = z.object({
+  // Studio → Ads: switches, zones and spacing (see ad-config.ts). Off until the owner turns it on.
+  ads: AdSettings.default(ADS_OFF),
   banner: z.string().trim().max(200).default(""),
   bannerOn: z.boolean().default(false),
   maintenance: z.boolean().default(false),
@@ -247,7 +250,8 @@ export const studioOverview = createServerFn({ method: "POST" })
         .then((r) => parseAudit(r))
         .catch(() => []),
     ]);
-    return { accounts, audit, settings: await readSettings() };
+    const { ownerAdKey } = await import("./ads.server");
+    return { accounts, audit, settings: await readSettings(), adKey: await ownerAdKey().catch(() => "") };
   });
 
 export const studioUsers = createServerFn({ method: "POST" })
@@ -375,6 +379,10 @@ export const studioSaveSettings = createServerFn({ method: "POST" })
       after: data.settings,
     }).catch(() => {});
     if (!ok) throw new Error("502: Could not save settings (storage unavailable).");
+    // Visitors read the ad switches from one small file on the media address.
+    const { publishAdFile } = await import("./ads.server");
+    const live = await publishAdFile(data.settings.ads).catch(() => false);
+    if (!live) throw new Error("502: Saved, but the ad switches could not be sent to the visitor site. Try again.");
     return { ok: true };
   });
 

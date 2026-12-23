@@ -28,6 +28,9 @@ import { dragOffset, releaseStep } from "@/lib/swipe";
 import { niceTitle } from "@/lib/discover";
 import { nextPreload, playUrl, preloadPoster, rememberSound, savingData, soundChosen } from "@/lib/net";
 import { applySignal, loadRank, markSeen, saveRank, signalFor, type Signal } from "@/lib/ranker";
+import { ShortsAdSlide } from "@/components/Sponsored";
+import { nextShortsSlot, type PlaceAds } from "@/lib/ad-config";
+import { loadVideoAd, type VideoAdT } from "@/lib/video-ad";
 
 export function ShortsMark({ className = "" }: { className?: string }) {
   return (
@@ -98,11 +101,14 @@ export function ShortsPlayer({
   startId,
   onShare,
   onNearEnd,
+  ads,
 }: {
   shorts: PostT[];
   startId: string;
   onShare: (p: PostT) => void;
   onNearEnd?: () => void;
+  /** Shorts ad zone and spacing; left out or null = no ads. */
+  ads?: PlaceAds | null;
 }) {
   const start = Math.max(
     0,
@@ -110,13 +116,40 @@ export function ShortsPlayer({
   );
   // Endless feed like YouTube: the list repeats as the viewer nears the end.
   const [cycles, setCycles] = useState(1);
+  // Ads the network really delivered, by the number of Shorts they follow. An unfilled slot never exists.
+  const [filled, setFilled] = useState<Record<number, VideoAdT>>({});
   const shorts = useMemo(() => {
-    const out: { s: PostT; key: string }[] = [];
+    const out: { key: string; s?: PostT; ad?: VideoAdT }[] = [];
+    let n = 0;
     for (let c = 0; c < cycles; c++)
-      posts.forEach((x, i) => out.push({ s: x, key: `${x.id}-${c}-${i}` }));
+      posts.forEach((x, i) => {
+        out.push({ s: x, key: `${x.id}-${c}-${i}` });
+        n++;
+        const ad = filled[n];
+        if (ad) out.push({ ad, key: `ad-${n}` });
+      });
     return out;
-  }, [posts, cycles]);
+  }, [posts, cycles, filled]);
   const [active, setActive] = useState(start);
+  const watched = useMemo(
+    () => shorts.slice(0, active + 1).filter((x) => x.s).length,
+    [shorts, active],
+  );
+  const watchedRef = useRef(watched);
+  watchedRef.current = watched;
+  const asked = useRef(new Set<number>());
+  const adZone = ads?.video ?? "";
+  const adEvery = ads?.every ?? 0;
+  useEffect(() => {
+    if (!adZone || adEvery < 1) return;
+    // Asked for two Shorts early, so the ad is ready before the viewer reaches its place.
+    const slot = nextShortsSlot(watched, adEvery);
+    if (slot <= watched || slot - watched > 2 || asked.current.has(slot)) return;
+    asked.current.add(slot);
+    void loadVideoAd(adZone).then((ad) => {
+      if (ad && watchedRef.current <= slot) setFilled((m) => ({ ...m, [slot]: ad }));
+    });
+  }, [watched, adZone, adEvery]);
   const nearEnd = useRef(onNearEnd);
   nearEnd.current = onNearEnd;
   useEffect(() => {
@@ -148,7 +181,7 @@ export function ShortsPlayer({
     }
     saveRank(markSeen(loadRank(), currentPost.id));
     // The picture of the video after next is fetched ahead; its video is not.
-    preloadPoster(shorts[active + 2]?.s.imageUrl);
+    preloadPoster(shorts[active + 2]?.s?.imageUrl);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentKey]);
   const onBroken = (key: string) => {
@@ -279,6 +312,20 @@ export function ShortsPlayer({
     if (!item) return null;
     const style = { transform: `translate3d(0, ${offset * 100}%, 0)` };
     const centre = offset === 0;
+    const post = item.s;
+    if (item.ad)
+      return (
+        <div
+          key={item.key}
+          data-offset={offset}
+          aria-hidden={!centre || undefined}
+          style={style}
+          className="absolute inset-0 flex items-center justify-center overflow-hidden bg-black"
+        >
+          <ShortsAdSlide ad={item.ad} active={centre} muted={muted} onDone={() => slideRef.current(1)} />
+        </div>
+      );
+    if (!post) return null;
     return (
       <div
         key={item.key}
@@ -288,14 +335,14 @@ export function ShortsPlayer({
         className="absolute inset-0 flex items-center justify-center overflow-hidden bg-black"
       >
         <ShortSlide
-          post={item.s}
+          post={post}
           active={centre}
           next={offset === 1}
           muted={muted}
           setMuted={setMuted}
-          onShare={() => onShare(item.s)}
+          onShare={() => onShare(post)}
           onBroken={() => onBroken(item.key)}
-          onSignal={(signal) => onSignal(item.s, signal)}
+          onSignal={(signal) => onSignal(post, signal)}
         />
       </div>
     );

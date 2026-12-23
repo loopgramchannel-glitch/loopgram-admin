@@ -23,6 +23,10 @@ import {
 import { asPostList } from "@/lib/safe-data";
 import { postsQuery, tagsQuery } from "@/lib/posts-query";
 import { ShortTile } from "@/components/Shorts";
+import { Fragment } from "react";
+import { SponsoredCard, SponsoredVideo } from "@/components/Sponsored";
+import { useAds } from "@/hooks/useAds";
+import { EXPLORE_ROW_AT, EXPLORE_ROW_EVERY } from "@/lib/ad-config";
 
 export const Route = createFileRoute("/explore")({
   // Loaded in the browser from static feed files; the server never fetches or renders feed data.
@@ -89,6 +93,7 @@ const ICONS: Record<string, typeof Flame> = {
 
 function Explore() {
   const data = asPostList(useSuspenseQuery(postsQuery).data);
+  const ads = useAds("explore");
   // The 30 most used topics, each with its own page. Missing or empty list: the row is left out.
   const tags = useQuery(tagsQuery).data ?? [];
   const cats = [...new Set(data.map((p) => p.category).filter(Boolean))];
@@ -144,7 +149,8 @@ function Explore() {
         <p className="px-4 py-6 text-sm text-muted-foreground">Nothing posted yet.</p>
       ) : (
         <>
-          {tagShelves(newest).map(({ tag, list }) => {
+          {tagShelves(newest).map(({ tag, list }, row) => {
+            const adRow = !!ads?.native && (row + 1) % EXPLORE_ROW_EVERY === 0;
             return (
               <section key={tag} className="pb-6">
                 <div className="flex items-end justify-between px-4 pb-3">
@@ -160,9 +166,14 @@ function Explore() {
                     See all
                   </Link>
                 </div>
-                <div className="scrollbar-none flex snap-x gap-2.5 overflow-x-auto scroll-px-4 px-4">
-                  {list.map((p) => (
-                    <ShortTile key={p.id} post={p} className="w-[34vw] max-w-44 snap-start sm:w-40" />
+                <div className="scrollbar-none relative flex snap-x gap-2.5 overflow-x-auto scroll-px-4 px-4">
+                  {list.map((p, i) => (
+                    <Fragment key={p.id}>
+                      {adRow && ads && i === EXPLORE_ROW_AT && (
+                        <SponsoredCard zone={ads.native} className="w-[60vw] max-w-64 shrink-0 snap-start" />
+                      )}
+                      <ShortTile post={p} className="w-[34vw] max-w-44 snap-start sm:w-40" />
+                    </Fragment>
                   ))}
                 </div>
               </section>
@@ -170,8 +181,13 @@ function Explore() {
           })}
           <section id="new" className="scroll-mt-16 pb-6">
             <SectionHead title="Just posted" sub="The newest uploads first" />
-            <PhotoWall posts={newest} />
+            <PhotoWall posts={newest} ads={ads} />
           </section>
+          {ads?.video && (
+            <section className="relative mx-auto max-w-xl pb-8 sm:px-4">
+              <SponsoredVideo zone={ads.video} />
+            </section>
+          )}
         </>
       )}
     </Page>

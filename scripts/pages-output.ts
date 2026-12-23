@@ -36,13 +36,14 @@ function walk(dir: string): string[] {
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   // Inline: the page-start scripts and style variables written into each prebuilt page.
-  "script-src 'self' 'unsafe-inline'",
+  // ExoClick (magsrv.com) is the one ad network; its ads bring their own pictures and videos.
+  "script-src 'self' 'unsafe-inline' https://*.magsrv.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self' data:",
-  "img-src 'self' data: blob: https://media.loopgramchannel.com https://i.ytimg.com https://vumbnail.com https://*.ytimg.com",
-  "media-src 'self' blob: https://media.loopgramchannel.com",
-  "connect-src 'self' https://media.loopgramchannel.com",
-  "frame-src 'self' https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.dailymotion.com https://geo.dailymotion.com https://player.twitch.tv https://clips.twitch.tv https://streamable.com https://www.facebook.com https://platform.twitter.com https://x.com",
+  "img-src 'self' data: blob: https: https://media.loopgramchannel.com https://i.ytimg.com https://vumbnail.com https://*.ytimg.com",
+  "media-src 'self' blob: https: https://media.loopgramchannel.com",
+  "connect-src 'self' https://*.magsrv.com https://media.loopgramchannel.com",
+  "frame-src 'self' https://*.magsrv.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.dailymotion.com https://geo.dailymotion.com https://player.twitch.tv https://clips.twitch.tv https://streamable.com https://www.facebook.com https://platform.twitter.com https://x.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
