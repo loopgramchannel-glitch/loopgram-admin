@@ -89,3 +89,8 @@
 - [x] Step 1: docs/ARCHITECTURE.md rewritten with Parts 0-9 and checked against the code by src/test/architecture-doc.test.ts.
 - [ ] Steps 2-13 — each waits for the owner to name it.
 - [ ] Owner action in Cloudflare: limit the "/post/ → /404.html" rewrite rule to the main site address only. It currently also rewrites media.loopgramchannel.com/post/<id>.json, so single-video pages say "This video isn't available".
+
+## ExoClick ads, 5 zones (Dec 2026)
+- [x] Failed video ads disappear (Home, Explore) or are skipped (Shorts); Data Saver visitors get no ads; sound button and progress line; copy button for the no-ads link.
+- [ ] Owner: in Studio turn on the main switch and a place, save, then put the update live. ExoClick Compliance review is still pending.
+

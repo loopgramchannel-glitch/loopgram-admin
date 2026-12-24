@@ -1,11 +1,15 @@
 // The only ad pieces on the site: a sponsored card, a sponsored video card and the Shorts ad slide.
-// Each one draws nothing and takes no space until the ad network has really delivered an ad.
+// Each one draws nothing and takes no space until the ad network has really delivered an ad,
+// and disappears again if that ad then fails to play.
 import { useEffect, useRef, useState } from "react";
+import { Volume2, VolumeX } from "lucide-react";
 import { NATIVE_CLASS, NATIVE_SCRIPT } from "@/lib/ad-config";
 import { loadVideoAd, ping, type VideoAdT } from "@/lib/video-ad";
 
-/** Out of the page flow: holds a place in the code but not on the screen. */
-const WAITING = "pointer-events-none absolute w-72 opacity-0";
+/** Out of the page flow and clipped to nothing: no space on screen and no sideways scrolling. */
+const WAITING = "pointer-events-none absolute left-0 top-0 h-0 w-0 overflow-hidden opacity-0";
+/** An ad that has not started playing this long after it should is treated as broken. */
+const START_WITHIN_MS = 8000;
 
 function loadNativeScript() {
   if (document.querySelector(`script[src="${NATIVE_SCRIPT}"]`)) return;
@@ -47,7 +51,8 @@ export function SponsoredCard({ zone, className = "" }: { zone: string; classNam
           Sponsored
         </p>
       )}
-      <div ref={host} className="overflow-hidden rounded-xl" />
+      {/* While waiting, the ad still gets a real width to build itself in. */}
+      <div ref={host} className={filled ? "overflow-hidden rounded-xl" : "w-72"} />
     </div>
   );
 }
@@ -58,18 +63,25 @@ function AdVideo({
   playing,
   muted,
   className,
-  onTime,
+  onProgress,
   onEnded,
+  onFail,
 }: {
   ad: VideoAdT;
   playing: boolean;
   muted: boolean;
   className: string;
-  onTime?: (seconds: number) => void;
+  /** Seconds played, and the share of the ad played (0 to 1). */
+  onProgress?: (seconds: number, part: number) => void;
   onEnded?: () => void;
+  /** The ad file is broken or never started. */
+  onFail?: () => void;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const sent = useRef(new Set<string>());
+  const started = useRef(false);
+  const fail = useRef(onFail);
+  fail.current = onFail;
   const once = (name: string, urls: string[] | undefined) => {
     if (sent.current.has(name)) return;
     sent.current.add(name);
@@ -78,8 +90,16 @@ function AdVideo({
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    if (playing) v.play().catch(() => {});
-    else v.pause();
+    if (!playing) {
+      v.pause();
+      return;
+    }
+    v.play().catch(() => {});
+    if (started.current) return;
+    const t = window.setTimeout(() => {
+      if (!started.current) fail.current?.();
+    }, START_WITHIN_MS);
+    return () => window.clearTimeout(t);
   }, [playing]);
   return (
     <video
@@ -89,14 +109,16 @@ function AdVideo({
       playsInline
       preload="metadata"
       className={className}
+      onError={() => fail.current?.()}
       onPlaying={() => {
+        started.current = true;
         once("impression", ad.impressions);
         once("start", ad.events["start"]);
       }}
       onTimeUpdate={(e) => {
         const v = e.currentTarget;
-        onTime?.(v.currentTime);
-        const part = v.duration ? v.currentTime / v.duration : 0;
+        const part = v.duration ? Math.min(1, v.currentTime / v.duration) : 0;
+        onProgress?.(v.currentTime, part);
         if (part >= 0.25) once("firstQuartile", ad.events["firstQuartile"]);
         if (part >= 0.5) once("midpoint", ad.events["midpoint"]);
         if (part >= 0.75) once("thirdQuartile", ad.events["thirdQuartile"]);
@@ -106,6 +128,15 @@ function AdVideo({
         onEnded?.();
       }}
     />
+  );
+}
+
+/** The thin line along the bottom of a video ad that fills as it plays. */
+function AdProgress({ part }: { part: number }) {
+  return (
+    <div aria-hidden data-ad-progress className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-white/25">
+      <div className="h-full bg-primary" style={{ width: `${Math.round(part * 1000) / 10}%` }} />
+    </div>
   );
 }
 
@@ -120,10 +151,13 @@ export function SponsoredVideo({ zone, className = "" }: { zone: string; classNa
   const mark = useRef<HTMLSpanElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const [ad, setAd] = useState<VideoAdT | null>(null);
+  const [dead, setDead] = useState(false);
   const [seen, setSeen] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const [part, setPart] = useState(0);
   useEffect(() => {
     const el = mark.current;
-    if (!el || ad) return;
+    if (!el || ad || dead) return;
     let alive = true;
     const io = new IntersectionObserver(
       (es) => {
@@ -138,7 +172,7 @@ export function SponsoredVideo({ zone, className = "" }: { zone: string; classNa
       alive = false;
       io.disconnect();
     };
-  }, [zone, ad]);
+  }, [zone, ad, dead]);
   useEffect(() => {
     const el = card.current;
     if (!el) return;
@@ -147,21 +181,40 @@ export function SponsoredVideo({ zone, className = "" }: { zone: string; classNa
     });
     io.observe(el);
     return () => io.disconnect();
-  }, [ad]);
+  }, [ad, dead]);
+  // A broken ad leaves nothing behind: the videos around it close the gap.
+  if (dead) return null;
   if (!ad) return <span ref={mark} data-ad="video-wait" aria-hidden className="pointer-events-none absolute h-px w-px" />;
   return (
     <div ref={card} data-ad="video" className={className}>
-      <button
-        type="button"
-        onClick={() => openAd(ad)}
-        aria-label="Sponsored video, opens the advertiser's page"
-        className="relative block aspect-video w-full overflow-hidden bg-secondary sm:rounded-xl"
-      >
-        <AdVideo ad={ad} playing={seen} muted className="h-full w-full object-cover" />
-        <span className="absolute left-2 top-2 rounded bg-background/80 px-1.5 py-0.5 text-[11px] font-bold text-foreground">
+      <div className="relative aspect-video w-full overflow-hidden bg-secondary sm:rounded-xl">
+        <AdVideo
+          ad={ad}
+          playing={seen}
+          muted={muted}
+          className="h-full w-full object-cover"
+          onProgress={(_, p) => setPart(p)}
+          onFail={() => setDead(true)}
+        />
+        <button
+          type="button"
+          onClick={() => openAd(ad)}
+          aria-label="Sponsored video, opens the advertiser's page"
+          className="absolute inset-0"
+        />
+        <span className="pointer-events-none absolute left-2 top-2 rounded bg-background/80 px-1.5 py-0.5 text-[11px] font-bold text-foreground">
           Sponsored
         </span>
-      </button>
+        <button
+          type="button"
+          onClick={() => setMuted((m) => !m)}
+          aria-label={muted ? "Turn ad sound on" : "Turn ad sound off"}
+          className="absolute bottom-3 right-2 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white"
+        >
+          {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
+        </button>
+        <AdProgress part={part} />
+      </div>
       <p className="px-3 pt-2 text-sm font-semibold sm:px-0">Sponsored</p>
       <p className="px-3 text-xs text-muted-foreground sm:px-0">Ad · Tap to learn more</p>
     </div>
@@ -174,13 +227,17 @@ export function ShortsAdSlide({
   active,
   muted,
   onDone,
+  onFail,
 }: {
   ad: VideoAdT;
   active: boolean;
   muted: boolean;
   onDone: () => void;
+  /** The ad could not play: the feed takes it out and carries on. */
+  onFail: () => void;
 }) {
   const [at, setAt] = useState(0);
+  const [part, setPart] = useState(0);
   const left = Math.ceil(ad.skipAfter - at);
   return (
     <div data-ad="shorts" className="relative h-full w-full">
@@ -189,8 +246,12 @@ export function ShortsAdSlide({
         playing={active}
         muted={muted}
         className="h-full w-full object-contain"
-        onTime={setAt}
+        onProgress={(s, p) => {
+          setAt(s);
+          setPart(p);
+        }}
         onEnded={onDone}
+        onFail={onFail}
       />
       <span className="absolute left-3 top-16 rounded bg-black/60 px-2 py-1 text-xs font-bold text-white">
         Sponsored
@@ -219,6 +280,7 @@ export function ShortsAdSlide({
           {left > 0 ? `Skip in ${left}` : "Skip ad"}
         </button>
       </div>
+      <AdProgress part={part} />
     </div>
   );
 }

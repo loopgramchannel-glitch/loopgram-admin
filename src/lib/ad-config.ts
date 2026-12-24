@@ -59,10 +59,16 @@ export function parseAdFile(raw: unknown): AdFile {
 
 /**
  * The one rule for every ad: which zones a place may show, or null for "no ads here".
- * Null when the main switch or the place switch is off, and always null for the owner.
+ * Null when the main switch or the place switch is off, always null for the owner, and null for
+ * visitors saving mobile data (`saver`).
  */
-export function adsFor(place: Place, file: AdFile | null | undefined, owner: boolean): PlaceAds | null {
-  if (!file || owner || !file.on || !file[place]) return null;
+export function adsFor(
+  place: Place,
+  file: AdFile | null | undefined,
+  owner: boolean,
+  saver = false,
+): PlaceAds | null {
+  if (!file || owner || saver || !file.on || !file[place]) return null;
   const video = place === "home" ? file.homeVideo : place === "shorts" ? file.shortsVideo : file.exploreVideo;
   const native = place === "home" ? file.homeNative : place === "explore" ? file.exploreNative : "";
   if (!video && !native) return null;

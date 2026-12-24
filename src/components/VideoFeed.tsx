@@ -189,6 +189,12 @@ export function VideoFeed({
         <>
           <ShortsReel posts={restShorts.slice(0, 12)} sub="Swipe sideways for more" />
           {children}
+          {/* Home with only Shorts: the sponsored video sits under the Shorts row instead. */}
+          {ads?.video && restVideos.length === 0 && (
+            <section className="relative mx-auto max-w-xl pb-8 sm:px-4">
+              <SponsoredVideo zone={ads.video} />
+            </section>
+          )}
           {restVideos.length > 0 && (
             <SectionHead title={tab === "foryou" ? "Videos for you" : "Latest videos"} />
           )}

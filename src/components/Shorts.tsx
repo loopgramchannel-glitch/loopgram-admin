@@ -119,14 +119,14 @@ export function ShortsPlayer({
   // Ads the network really delivered, by the number of Shorts they follow. An unfilled slot never exists.
   const [filled, setFilled] = useState<Record<number, VideoAdT>>({});
   const shorts = useMemo(() => {
-    const out: { key: string; s?: PostT; ad?: VideoAdT }[] = [];
+    const out: { key: string; s?: PostT; ad?: VideoAdT; slot?: number }[] = [];
     let n = 0;
     for (let c = 0; c < cycles; c++)
       posts.forEach((x, i) => {
         out.push({ s: x, key: `${x.id}-${c}-${i}` });
         n++;
         const ad = filled[n];
-        if (ad) out.push({ ad, key: `ad-${n}` });
+        if (ad) out.push({ ad, key: `ad-${n}`, slot: n });
       });
     return out;
   }, [posts, cycles, filled]);
@@ -307,6 +307,15 @@ export function ShortsPlayer({
 
   // Same element tree for all three panels, keyed by Short: when the next Short moves into the centre,
   // React keeps its <video> — already loaded and paused on frame 0:00 — and simply presses play.
+  // A broken ad is taken out of the feed: the next Short takes its place, never a black screen.
+  const dropAd = (slot: number, idx: number) => {
+    setFilled((m) => {
+      const rest = { ...m };
+      delete rest[slot];
+      return rest;
+    });
+    if (idx < activeRef.current) setActive((a) => Math.max(0, a - 1));
+  };
   const panel = (idx: number, offset: -1 | 0 | 1) => {
     const item = shorts[idx];
     if (!item) return null;
@@ -322,7 +331,13 @@ export function ShortsPlayer({
           style={style}
           className="absolute inset-0 flex items-center justify-center overflow-hidden bg-black"
         >
-          <ShortsAdSlide ad={item.ad} active={centre} muted={muted} onDone={() => slideRef.current(1)} />
+          <ShortsAdSlide
+            ad={item.ad}
+            active={centre}
+            muted={muted}
+            onDone={() => slideRef.current(1)}
+            onFail={() => dropAd(item.slot ?? 0, idx)}
+          />
         </div>
       );
     if (!post) return null;

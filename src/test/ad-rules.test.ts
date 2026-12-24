@@ -53,6 +53,11 @@ describe("the owner's ad rules", () => {
     expect(adsFor("explore", file, false)).not.toBeNull();
   });
 
+  it("visitors saving mobile data (Data Saver) get no ads", () => {
+    for (const place of ["home", "shorts", "explore"] as const)
+      expect(adsFor(place, ALL_ON, false, true)).toBeNull();
+  });
+
   it("a missing or broken ad file means no ads", () => {
     expect(adsFor("home", null, false)).toBeNull();
     for (const bad of [null, "x", 5, [], { on: "yes" }])

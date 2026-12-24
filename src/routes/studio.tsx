@@ -988,6 +988,7 @@ function SettingsPanel() {
           ))}
         </div>
         {q.data?.adKey && (
+          <>
           <p className="mt-4 text-xs text-muted-foreground">
             To browse loopgramchannel.com without ads on this phone or computer, open{" "}
             <a
@@ -1000,6 +1001,23 @@ function SettingsPanel() {
             </a>{" "}
             once. Keep this link to yourself.
           </p>
+          <button
+            type="button"
+            className="mt-2 h-10 rounded-lg border px-3 text-sm font-semibold"
+            onClick={() => {
+              const key = q.data?.adKey;
+              if (!key) return;
+              navigator.clipboard
+                .writeText(`https://loopgramchannel.com/?${OWNER_PARAM}=${key}`)
+                .then(
+                  () => toast.success("Link copied. Open it on your other phone or computer."),
+                  () => toast.error("Could not copy. Press and hold the link instead."),
+                );
+            }}
+          >
+            Copy no-ads link
+          </button>
+          </>
         )}
       </Card>
       <Card title="Maintenance mode">

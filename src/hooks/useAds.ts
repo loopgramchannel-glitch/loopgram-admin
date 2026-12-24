@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { adsFor, isOwnerBrowser, parseAdFile, takeOwnerKey, type Place, type PlaceAds } from "@/lib/ad-config";
 import { fetchAdFile } from "@/lib/api";
 import { USE_MOCK } from "@/lib/env";
+import { savingData } from "@/lib/net";
 
 async function readAds() {
   takeOwnerKey();
@@ -19,5 +20,5 @@ async function readAds() {
 
 export function useAds(place: Place): PlaceAds | null {
   const q = useQuery({ queryKey: ["ads"], queryFn: readAds, staleTime: 60_000, retry: false });
-  return q.data ? adsFor(place, q.data.file, q.data.owner) : null;
+  return q.data ? adsFor(place, q.data.file, q.data.owner, savingData()) : null;
 }
