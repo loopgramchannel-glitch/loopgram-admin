@@ -51,6 +51,14 @@ async function watchPagePaths(): Promise<string[]> {
 
 let topicPages: string[] = [];
 const BUILDING = process.argv.includes("build");
+// The static visitor build (bun run build:pages) always builds the same way, wherever it runs.
+// Why: on Cloudflare Pages the build tool switches itself to "Pages" mode and writes
+// dist/_worker.js, so the prebuilt-page step cannot find dist/server/server.js and the build fails.
+const STATIC_BUILD = process.env["VITE_STATIC_SITE"] === "1";
+const STATIC_BUILD_TARGET = {
+  preset: "cloudflare-module",
+  output: { dir: "dist", serverDir: "dist/server", publicDir: "dist/client" },
+};
 const watchPages = await watchPagePaths();
 
 export default defineConfig({
@@ -84,4 +92,5 @@ export default defineConfig({
     // Build only: while developing, pages keep rendering in full on the server.
     spa: { enabled: BUILDING, maskPath: "/?shell=1" },
   },
+  ...(STATIC_BUILD ? { nitro: STATIC_BUILD_TARGET } : {}),
 });

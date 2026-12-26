@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { studioImportTikTok } from "@/lib/tiktok-import.functions";
 import { studioTikTokAccountPage } from "@/lib/tiktok-account.functions";
 import { studioPostSave } from "@/lib/posts.functions";
+import { adminPublishFeed } from "@/lib/admin.functions";
 import {
   ACCOUNT_COUNTS,
   COLLECT_BOOKMARKLET,
@@ -65,7 +66,8 @@ export function TikTokAccountImport({ onChange }: { onChange: () => void }) {
           published: true,
           createdAt: Date.now(),
         });
-        await studioPostSave({ data: { token: (await getToken())!, post } });
+        // batch: the site's files are rewritten once when the whole import ends, not per video.
+        await studioPostSave({ data: { token: (await getToken())!, post, batch: true } });
         return "saved" as const;
       } catch (e) {
         const c = code(e);
@@ -153,6 +155,20 @@ export function TikTokAccountImport({ onChange }: { onChange: () => void }) {
     } catch (e) {
       toast.error(msg(e).replace(/^\d{3}:\s*/, ""));
     } finally {
+      // One update of the visitor site for the whole batch (also when stopped or cut short).
+      if (s.saved > 0) {
+        tick("Updating the site…");
+        try {
+          const token = await getToken();
+          const r = token ? await adminPublishFeed({ data: { token, full: false } }) : null;
+          if (!r?.ok) throw new Error("not updated");
+        } catch {
+          toast.error(
+            "Videos are saved, but the site wasn't updated. Open Admin and press Publish Feed.",
+            { duration: 15000 },
+          );
+        }
+      }
       setRunning(false);
       tick("");
       onChange();

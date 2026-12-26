@@ -12,6 +12,9 @@
 - [ ] Put the static site live on Cloudflare Pages (build command `bun run build:pages`, output folder `dist/pages`) and point loopgramchannel.com at it — waits on the owner: needs their Cloudflare Pages project.
 - [x] Studio, sign-in and settings do not exist on the static visitor site (owner's choice): they show "Page not found" there and start no sign-in code; the owner opens Studio at the server-backed address.
 - [ ] A video added after the last build opens on the static site but answers with a "not found" status until the next build — closes once the deploy hook secret is set.
+- [x] `bun run build:pages` now succeeds under Cloudflare Pages' own build conditions (reproduced the failure here, then 199 files and 89 prebuilt pages after the fix).
+- [x] A TikTok account import rewrites the visitor files once at the end instead of after every video (test: src/test/batch-save.test.ts). A real import is unchecked: no owner session in the sandbox.
+- [ ] Retry the `loopgramchannel-pages` deployment, then move loopgramchannel.com to it — waits on the owner in Cloudflare.
 
 ## ExoClick ownership verification
 - [x] Serve both verification URLs directly with the exact token and no application redirect; root metadata verified in preview, 45 tests passed and build OK.

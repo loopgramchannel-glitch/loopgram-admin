@@ -2,7 +2,11 @@ import { postIsEmpty, type PostT } from "./posts";
 import { writeCache } from "./posts.functions";
 
 /** Shared trusted save: owner RPC and offline verification use identical durable/cache/search writes. */
-export async function saveOwnerPost(p: PostT, me: { uid: string; email?: string | undefined }) {
+export async function saveOwnerPost(
+  p: PostT,
+  me: { uid: string; email?: string | undefined },
+  opts: { batch?: boolean } = {},
+) {
   const { audit } = await import("./auth.server");
   const { d1, r2Probe } = await import("./backend.server");
   const { mediaKeyFromUrl, sniffMime, publishGate } = await import("./owner-content");
@@ -96,7 +100,14 @@ export async function saveOwnerPost(p: PostT, me: { uid: string; email?: string 
   const { purgePostPages } = await import("./cf-purge.server");
   await purgePostPages([p.id]);
   // Visitors read static files only, so the change reaches them once those files are rewritten.
-  const { updateVisitorSite } = await import("./static-publisher.server");
+  const { updateVisitorSite, databaseMeta } = await import("./static-publisher.server");
+  if (opts.batch) {
+    // One of many saves in a row (an account import): the visitor files are rewritten once when
+    // the batch ends, not per video. The flag keeps "Rebuild all" on screen if that never happens.
+    const { NEEDS_REBUILD_KEY } = await import("./publish-core");
+    await (await databaseMeta()).set(NEEDS_REBUILD_KEY, "1").catch(() => undefined);
+    return { ok: true, status: gate.status };
+  }
   await updateVisitorSite(`save:${p.id}`);
   return { ok: true, status: gate.status };
 }

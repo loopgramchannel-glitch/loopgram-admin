@@ -69,11 +69,14 @@ export const studioPosts = createServerFn({ method: "POST" })
   });
 
 export const studioPostSave = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => tok.extend({ post: Post }).parse(d))
+  // batch: one of many saves in a row; the caller publishes the visitor files once at the end.
+  .inputValidator((d: unknown) =>
+    tok.extend({ post: Post, batch: z.boolean().default(false) }).parse(d),
+  )
   .handler(async ({ data }) => {
     const me = await owner(data.token);
     const { saveOwnerPost } = await import("./posts-save.server");
-    return saveOwnerPost(data.post, me);
+    return saveOwnerPost(data.post, me, { batch: data.batch });
   });
 
 export const studioPostDelete = createServerFn({ method: "POST" })
